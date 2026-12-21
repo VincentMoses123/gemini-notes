@@ -45,7 +45,6 @@ import {
   Database,
 } from 'lucide-react';
 import {
-  AccentTheme,
   AIActionType,
   AppSettings,
   KnowledgeDocument,
@@ -58,7 +57,12 @@ import {
   markdownToHtml,
   runGeminiAction,
 } from '../services/gemini';
-import { formatAppleNotesTimestamp, htmlToMarkdown, stripHtmlToText } from '../services/storage';
+import {
+  formatAppleNotesTimestamp,
+  htmlToMarkdown,
+  prependNoteSnapshot,
+  stripHtmlToText,
+} from '../services/storage';
 import { logEvent } from '../services/logger';
 import { sanitizeHtml } from '../services/sanitizer';
 
@@ -68,7 +72,6 @@ interface EditorProps {
   settings: AppSettings;
   chatOpen: boolean;
   focusMode: boolean;
-  accentTheme: AccentTheme;
   layoutMode: LayoutMode;
   knowledgeDocs?: KnowledgeDocument[];
   onUpdateNote: (updated: Partial<Note>) => void;
@@ -78,7 +81,6 @@ interface EditorProps {
   onOpenKnowledgeBase?: () => void;
   onToggleChat: () => void;
   onToggleFocusMode: () => void;
-  onSelectAccent: (accent: AccentTheme) => void;
   onToggleLayoutMode: () => void;
   onExportPdf?: () => void;
 }
@@ -155,12 +157,11 @@ const AI_SLASH_DEFS: {
   description: string;
   action: AIActionType;
   Icon: React.ElementType;
-  fallbackTitle?: boolean;
 }[] = [
-  { id: 'ai-continue', label: 'Continue Writing', description: 'Let Gemini write the next paragraph based on your note', action: 'continue_writing', Icon: Sparkles, fallbackTitle: true },
+  { id: 'ai-continue', label: 'Continue Writing', description: 'Let Gemini write the next paragraph based on your note', action: 'continue_writing', Icon: Sparkles },
   { id: 'ai-summarize', label: 'Summarize Note', description: 'Generate a concise summary of this note', action: 'summarize', Icon: Wand2 },
   { id: 'ai-actions', label: 'Extract Action Items', description: 'Find tasks, next steps, and owners from your note', action: 'action_items', Icon: CheckSquare },
-  { id: 'ai-pros-cons', label: 'Generate Pros & Cons', description: 'Analyze trade-offs, advantages, and risks on this topic', action: 'pros_cons', Icon: Scale, fallbackTitle: true },
+  { id: 'ai-pros-cons', label: 'Generate Pros & Cons', description: 'Analyze trade-offs, advantages, and risks on this topic', action: 'pros_cons', Icon: Scale },
   { id: 'ai-flashcards', label: 'Create Study Flashcards & Quiz', description: 'Turn your note into Q&A study flashcards and key terms', action: 'study_flashcards', Icon: BookOpen },
   { id: 'ai-eli5', label: 'Explain Simply (ELI5)', description: 'Break down complex ideas in plain language', action: 'explain_simply', Icon: Lightbulb },
 ];
@@ -479,6 +480,7 @@ export const Editor: React.FC<EditorProps> = ({
         selectedIndex: (prev.selectedIndex + delta + len) % len,
       }));
     } else if (e.key === 'Enter') {
+      if (e.nativeEvent.isComposing || e.keyCode === 229) return;
       e.preventDefault();
       const chosen = filteredSlashCommands[slashMenu.selectedIndex] || filteredSlashCommands[0];
       if (chosen) executeSlashCommand(chosen);
@@ -527,14 +529,15 @@ export const Editor: React.FC<EditorProps> = ({
   };
 
   const createSnapshot = (reason: string) => {
-    const snap: NoteSnapshot = {
-      id: `snap-${Date.now()}`,
-      title: note.title,
-      content: editorRef.current?.innerHTML || note.content,
-      reason,
-      createdAt: new Date().toISOString(),
-    };
-    onUpdateNote({ snapshots: [snap, ...(note.snapshots || [])].slice(0, 15) });
+    const snapshots = prependNoteSnapshot(
+      {
+        title: note.title,
+        content: editorRef.current?.innerHTML || note.content,
+        snapshots: note.snapshots,
+      },
+      reason
+    );
+    onUpdateNote({ snapshots });
     logEvent({
       level: 'info',
       source: 'editor',
@@ -592,6 +595,7 @@ export const Editor: React.FC<EditorProps> = ({
 
   const handleAddTagKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter' || e.key === ',') {
+      if (e.nativeEvent.isComposing || e.keyCode === 229) return;
       e.preventDefault();
       const clean = tagInput.replace(/[^a-zA-Z0-9_-]/g, '').toLowerCase();
       if (clean && !note.tags.includes(clean)) {

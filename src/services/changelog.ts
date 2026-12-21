@@ -1,7 +1,6 @@
 import { ChangelogRelease } from '../types';
 
 export const CURRENT_APP_VERSION = '0.4.0-beta';
-export const APP_RELEASE_CHANNEL = 'BETA';
 
 export const APP_CHANGELOG: ChangelogRelease[] = [
   {

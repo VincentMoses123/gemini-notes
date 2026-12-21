@@ -25,7 +25,6 @@ interface CommandPaletteProps {
   onOpenLogs: () => void;
   onOpenSettings: () => void;
   onToggleFocusMode: () => void;
-  onToggleTheme: () => void;
   onExportPdf?: () => void;
 }
 
@@ -164,6 +163,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         );
       }
     } else if (e.key === 'Enter') {
+      if (e.nativeEvent.isComposing || e.keyCode === 229) return;
       e.preventDefault();
       const item = combinedItems[selectedIndex];
       if (item) {

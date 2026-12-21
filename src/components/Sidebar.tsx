@@ -17,27 +17,11 @@ import {
   Hash,
   Database,
 } from 'lucide-react';
-import { AccentTheme, LayoutMode, Note, ThemeMode } from '../types';
+import { LayoutMode, Note } from '../types';
 import { formatShortNoteTime, getNoteDateBucket, stripHtmlToText } from '../services/storage';
 import { CURRENT_APP_VERSION } from '../services/changelog';
 
 export type FilterView = 'all' | 'pinned' | 'trash';
-
-export const ACCENT_SWATCHES: {
-  id: AccentTheme;
-  label: string;
-  color: string;
-}[] = [
-  { id: 'sapphire', label: 'Ocean Sapphire', color: '#0a84ff' },
-  { id: 'emerald', label: 'Emerald Studio', color: '#10b981' },
-  { id: 'copper', label: 'Warm Copper', color: '#f59e0b' },
-  { id: 'indigo', label: 'Royal Indigo', color: '#6366f1' },
-  { id: 'slate', label: 'Graphite Slate', color: '#38bdf8' },
-  { id: 'rose', label: 'Rose Quartz', color: '#f43f5e' },
-  { id: 'violet', label: 'Electric Violet', color: '#a855f7' },
-  { id: 'coral', label: 'Sunset Coral', color: '#fb7185' },
-  { id: 'teal', label: 'Arctic Teal', color: '#14b8a6' },
-];
 
 const CHRONO_BUCKETS = [
   'Today',
@@ -58,8 +42,6 @@ interface SidebarProps {
   hasApiKey: boolean;
   errorCount: number;
   knowledgeCount?: number;
-  theme: ThemeMode;
-  accentTheme: AccentTheme;
   layoutMode: LayoutMode;
   onSelectNote: (id: string) => void;
   onCreateNote: () => void;
@@ -73,8 +55,6 @@ interface SidebarProps {
   onOpenLogs: () => void;
   onOpenKnowledgeBase?: () => void;
   onOpenCommandPalette: () => void;
-  onToggleTheme: () => void;
-  onSelectAccent: (accent: AccentTheme) => void;
   onToggleLayoutMode: () => void;
   onRestoreNote: (id: string, e: React.MouseEvent) => void;
   onDeletePermanently: (id: string, e: React.MouseEvent) => void;

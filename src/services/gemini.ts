@@ -404,7 +404,7 @@ export function retrieveRelevantKnowledgeContext(
 
   scored.sort((a, b) => b.score - a.score || a.chunkIndex - b.chunkIndex);
 
-  const selected: ScoredChunk[] = [];
+  const selectedEntries: string[] = [];
   const usedDocMap = new Map<string, KnowledgeDocument>();
   let totalChars = 0;
 
@@ -413,23 +413,17 @@ export function retrieveRelevantKnowledgeContext(
       item.totalChunks > 1 ? ` | Section ${item.chunkIndex + 1}/${item.totalChunks}` : ''
     }]`;
     const entry = `${label}\n${item.text}`;
-    if (selected.length > 0 && totalChars + entry.length > maxTotalChars) continue;
-    selected.push(item);
+    if (selectedEntries.length > 0 && totalChars + entry.length > maxTotalChars) continue;
+    selectedEntries.push(entry);
     usedDocMap.set(item.doc.id, item.doc);
     totalChars += entry.length + 7;
     if (totalChars >= maxTotalChars) break;
   }
 
-  const contextBlock = selected
-    .map(
-      (item) =>
-        `[Document: "${item.doc.name}" | Type: ${item.doc.fileType.toUpperCase()}${
-          item.totalChunks > 1 ? ` | Section ${item.chunkIndex + 1}/${item.totalChunks}` : ''
-        }]\n${item.text}`
-    )
-    .join('\n\n---\n\n');
-
-  return { contextBlock, usedDocs: Array.from(usedDocMap.values()) };
+  return {
+    contextBlock: selectedEntries.join('\n\n---\n\n'),
+    usedDocs: Array.from(usedDocMap.values()),
+  };
 }
 
 export async function runGeminiAction(params: {

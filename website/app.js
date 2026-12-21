@@ -1,83 +1,56 @@
 /**
  * Gemini Notes (v0.4.0-beta) — Official Landing Website Controller
  * Powers:
- * 1. Surface Theme Switcher (Dark, Midnight, Light, Sepia) & Header Toggle
- * 2. Studio Accent Switcher (Sapphire, Emerald, Copper, Indigo, Slate, Rose, Violet, Coral, Teal)
- * 3. Hero macOS 3-Column / 2-Column Mock Window & Note Switcher (incl. Zero-Text Blank Draft)
- * 4. Interactive Live Gemini AI Demo Workbench with Streaming Preview
- * 5. Accessible FAQ Accordion
- * 6. Launch Trailer Modal Player & Download Checksum Copy Helpers
+ * 1. Surface Theme Switcher (Dark, Midnight, Light, Sepia) & Accent Palette Switcher
+ * 2. Hero macOS 3-Column / 2-Column Mock Window & Note Switcher (incl. Zero-Text Blank Draft)
+ * 3. Interactive Live Gemini AI Demo Workbench with Streaming Preview
+ * 4. Native <dialog> Launch Trailer Player & Download Checksum Copy Helpers
  */
 
-(function () {
+(() => {
   'use strict';
 
   const rootHtml = document.documentElement;
+  const $ = (id) => document.getElementById(id);
 
   /* --------------------------------------------------------------------------
-   * 1. Surface Theme Toggle & 4-Theme Selector (Dark, Midnight, Light, Sepia)
+   * 1. Surface Theme & Studio Accent Switchers
    * -------------------------------------------------------------------------- */
-  const themeToggleBtn = document.getElementById('themeToggleBtn');
-  const surfaceThemeButtons = document.querySelectorAll('[data-set-surface]');
-
-  function setSurfaceTheme(themeKey) {
-    rootHtml.setAttribute('data-theme', themeKey);
-    surfaceThemeButtons.forEach((btn) => {
-      const isMatch = btn.getAttribute('data-set-surface') === themeKey;
-      btn.classList.toggle('active', isMatch);
+  function bindThemeGroup(dataAttr, rootAttr) {
+    const buttons = document.querySelectorAll(`[${dataAttr}]`);
+    const apply = (value) => {
+      rootHtml.setAttribute(rootAttr, value);
+      buttons.forEach((btn) => btn.classList.toggle('active', btn.getAttribute(dataAttr) === value));
+    };
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const value = btn.getAttribute(dataAttr);
+        if (value) apply(value);
+      });
     });
+    return apply;
   }
 
-  if (themeToggleBtn) {
-    themeToggleBtn.addEventListener('click', () => {
-      const current = rootHtml.getAttribute('data-theme') || 'dark';
-      const isLightLike = current === 'light' || current === 'sepia';
-      setSurfaceTheme(isLightLike ? 'dark' : 'light');
-    });
-  }
+  const setSurfaceTheme = bindThemeGroup('data-set-surface', 'data-theme');
+  bindThemeGroup('data-set-accent', 'data-accent');
 
-  surfaceThemeButtons.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const themeKey = btn.getAttribute('data-set-surface');
-      if (themeKey) setSurfaceTheme(themeKey);
-    });
+  $('themeToggleBtn')?.addEventListener('click', () => {
+    const current = rootHtml.getAttribute('data-theme') || 'dark';
+    setSurfaceTheme(current === 'light' || current === 'sepia' ? 'dark' : 'light');
   });
 
   /* --------------------------------------------------------------------------
-   * 2. Studio Color Palette Switcher
+   * 2. Hero Mock Window: 3-Column / 2-Column Toggle, Note Cards & Inline AI
    * -------------------------------------------------------------------------- */
-  const accentTriggers = document.querySelectorAll('[data-set-accent]');
-  function setAccentPalette(accentKey) {
-    rootHtml.setAttribute('data-accent', accentKey);
-    accentTriggers.forEach((btn) => {
-      const isMatch = btn.getAttribute('data-set-accent') === accentKey;
-      btn.classList.toggle('active', isMatch);
-    });
-  }
+  const heroAppWindow = $('heroAppWindow');
+  const mockLayoutLabel = $('mockLayoutLabel');
 
-  accentTriggers.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const accentKey = btn.getAttribute('data-set-accent');
-      if (accentKey) setAccentPalette(accentKey);
-    });
+  $('mockLayoutToggle')?.addEventListener('click', () => {
+    if (!heroAppWindow || !mockLayoutLabel) return;
+    const nextLayout = heroAppWindow.getAttribute('data-layout') === 'three-column' ? 'two-column' : 'three-column';
+    heroAppWindow.setAttribute('data-layout', nextLayout);
+    mockLayoutLabel.textContent = nextLayout === 'three-column' ? '3-Column Layout' : '2-Column Layout';
   });
-
-  /* --------------------------------------------------------------------------
-   * 3. Hero Mock Window: 3-Column / 2-Column Toggle, Note Cards & Inline AI
-   * -------------------------------------------------------------------------- */
-  const heroAppWindow = document.getElementById('heroAppWindow');
-  const mockLayoutToggle = document.getElementById('mockLayoutToggle');
-  const mockLayoutLabel = document.getElementById('mockLayoutLabel');
-
-  if (mockLayoutToggle && heroAppWindow && mockLayoutLabel) {
-    mockLayoutToggle.addEventListener('click', () => {
-      const currentLayout = heroAppWindow.getAttribute('data-layout');
-      const nextLayout = currentLayout === 'three-column' ? 'two-column' : 'three-column';
-      heroAppWindow.setAttribute('data-layout', nextLayout);
-      mockLayoutLabel.textContent =
-        nextLayout === 'three-column' ? '3-Column Layout' : '2-Column Layout';
-    });
-  }
 
   const MOCK_NOTES = {
     architecture: {
@@ -171,10 +144,10 @@
 
   let activeMockNoteId = 'architecture';
   const mockNoteCards = document.querySelectorAll('.mock-note-card');
-  const mockEditorDate = document.getElementById('mockEditorDate');
-  const mockEditorTitle = document.getElementById('mockEditorTitle');
-  const mockEditorTags = document.getElementById('mockEditorTags');
-  const mockEditorContent = document.getElementById('mockEditorContent');
+  const mockEditorDate = $('mockEditorDate');
+  const mockEditorTitle = $('mockEditorTitle');
+  const mockEditorTags = $('mockEditorTags');
+  const mockEditorContent = $('mockEditorContent');
 
   function renderMockNote(noteId, variantKey = 'originalHtml') {
     const note = MOCK_NOTES[noteId];
@@ -182,9 +155,7 @@
 
     mockEditorDate.textContent = note.date;
     mockEditorTitle.textContent = note.title;
-    mockEditorTags.innerHTML = note.tags
-      .map((t) => `<span class="editor-tag-pill">${t}</span>`)
-      .join('');
+    mockEditorTags.innerHTML = note.tags.map((t) => `<span class="editor-tag-pill">${t}</span>`).join('');
     mockEditorContent.innerHTML = note[variantKey] || note.originalHtml;
   }
 
@@ -194,24 +165,19 @@
       if (!noteId || !MOCK_NOTES[noteId]) return;
       activeMockNoteId = noteId;
       mockNoteCards.forEach((c) => c.classList.toggle('active', c === card));
-      renderMockNote(activeMockNoteId, 'originalHtml');
+      renderMockNote(activeMockNoteId);
     });
   });
 
-  const mockAiPills = document.querySelectorAll('[data-mock-action]');
-  mockAiPills.forEach((pill) => {
+  document.querySelectorAll('[data-mock-action]').forEach((pill) => {
     pill.addEventListener('click', () => {
       const action = pill.getAttribute('data-mock-action');
-      if (action === 'reset') {
-        renderMockNote(activeMockNoteId, 'originalHtml');
-      } else if (action) {
-        renderMockNote(activeMockNoteId, action);
-      }
+      if (action) renderMockNote(activeMockNoteId, action === 'reset' ? 'originalHtml' : action);
     });
   });
 
   /* --------------------------------------------------------------------------
-   * 4. Interactive Live AI Demo Workbench (#demo)
+   * 3. Interactive Live AI Demo Workbench (#demo)
    * -------------------------------------------------------------------------- */
   const DEMO_PRESETS = {
     blank: {
@@ -261,28 +227,40 @@ We talked about launching Gemini Notes v0.4.0-beta on macOS. Vincent confirmed z
     }
   };
 
-  let currentPresetKey = 'blank';
-  let lastGeneratedResult = '';
+  const TRANSFORM_LABELS = {
+    grammar: '✨ Fix Grammar & Executive Polish',
+    tasks: '✅ Extracted Action Items',
+    summarize: '📝 Executive TL;DR Summary',
+    concise: '⚡ Concise Rewrite',
+    translate: '🌍 Bilingual Localization (ES / JP)',
+    autotag: '🏷️ Auto-Title & Smart Taxonomy'
+  };
 
-  const demoInputTextarea = document.getElementById('demoInputTextarea');
+  let currentPresetKey = 'meeting';
+  let lastGeneratedResult = '';
+  let streamingInterval = null;
+
+  const demoInputTextarea = $('demoInputTextarea');
   const demoPresetButtons = document.querySelectorAll('[data-preset]');
-  const demoAiButtons = document.querySelectorAll('[data-ai-transform]');
-  const demoOutputTitle = document.getElementById('demoOutputTitle');
-  const demoLatencyBadge = document.getElementById('demoLatencyBadge');
-  const demoOutputBody = document.getElementById('demoOutputBody');
-  const demoOutputActions = document.getElementById('demoOutputActions');
-  const demoResetBtn = document.getElementById('demoResetBtn');
-  const demoApplyReplaceBtn = document.getElementById('demoApplyReplaceBtn');
-  const demoApplyAppendBtn = document.getElementById('demoApplyAppendBtn');
+  const demoOutputTitle = $('demoOutputTitle');
+  const demoLatencyBadge = $('demoLatencyBadge');
+  const demoOutputBody = $('demoOutputBody');
+  const demoOutputActions = $('demoOutputActions');
+
+  function stopStreaming() {
+    if (streamingInterval) {
+      clearInterval(streamingInterval);
+      streamingInterval = null;
+    }
+  }
 
   function loadPreset(presetKey) {
     const preset = DEMO_PRESETS[presetKey];
     if (!preset || !demoInputTextarea) return;
+    stopStreaming();
     currentPresetKey = presetKey;
     demoInputTextarea.value = preset.source;
-    demoPresetButtons.forEach((btn) => {
-      btn.classList.toggle('active', btn.getAttribute('data-preset') === presetKey);
-    });
+    demoPresetButtons.forEach((btn) => btn.classList.toggle('active', btn.getAttribute('data-preset') === presetKey));
     if (demoOutputTitle) demoOutputTitle.textContent = 'Gemini AI Output Preview';
     if (demoLatencyBadge) demoLatencyBadge.textContent = 'Ready • Click any tool on the left';
     if (demoOutputBody) {
@@ -294,7 +272,6 @@ We talked about launching Gemini Notes v0.4.0-beta on macOS. Vincent confirmed z
     if (demoOutputActions) demoOutputActions.hidden = true;
   }
 
-  // Initialize default preset
   loadPreset('meeting');
 
   demoPresetButtons.forEach((btn) => {
@@ -304,23 +281,15 @@ We talked about launching Gemini Notes v0.4.0-beta on macOS. Vincent confirmed z
     });
   });
 
-  if (demoResetBtn) {
-    demoResetBtn.addEventListener('click', () => loadPreset(currentPresetKey));
-  }
+  $('demoResetBtn')?.addEventListener('click', () => loadPreset(currentPresetKey));
 
   function buildDynamicFallbackTransform(userText, transformType) {
     const cleaned = userText.trim();
-    if (!cleaned) {
-      return DEMO_PRESETS.blank.transforms[transformType] || DEMO_PRESETS.blank.transforms.grammar;
-    }
+    if (!cleaned) return DEMO_PRESETS.blank.transforms[transformType] || DEMO_PRESETS.blank.transforms.grammar;
     const words = cleaned.split(/\s+/);
     switch (transformType) {
       case 'grammar':
-        return (
-          cleaned.charAt(0).toUpperCase() +
-          cleaned.slice(1).replace(/\s+/g, ' ') +
-          (cleaned.endsWith('.') ? '' : '.')
-        );
+        return cleaned.charAt(0).toUpperCase() + cleaned.slice(1).replace(/\s+/g, ' ') + (cleaned.endsWith('.') ? '' : '.');
       case 'tasks':
         return `✅ Extracted Action Items (${words.length} words analyzed):\n• Review and finalize: "${cleaned.slice(0, 70)}..."\n• Assign owner and target milestone in Gemini Notes`;
       case 'summarize':
@@ -336,41 +305,24 @@ We talked about launching Gemini Notes v0.4.0-beta on macOS. Vincent confirmed z
     }
   }
 
-  const TRANSFORM_LABELS = {
-    grammar: '✨ Fix Grammar & Executive Polish',
-    tasks: '✅ Extracted Action Items',
-    summarize: '📝 Executive TL;DR Summary',
-    concise: '⚡ Concise Rewrite',
-    translate: '🌍 Bilingual Localization (ES / JP)',
-    autotag: '🏷️ Auto-Title & Smart Taxonomy'
-  };
-
-  let streamingInterval = null;
-
-  demoAiButtons.forEach((btn) => {
+  document.querySelectorAll('[data-ai-transform]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const transformType = btn.getAttribute('data-ai-transform');
       if (!transformType || !demoInputTextarea || !demoOutputBody) return;
 
       const preset = DEMO_PRESETS[currentPresetKey];
       const currentInput = demoInputTextarea.value.trim();
-      const isUnmodifiedPreset = preset && currentInput === preset.source.trim();
-
-      const targetResult = isUnmodifiedPreset
-        ? preset.transforms[transformType]
-        : buildDynamicFallbackTransform(currentInput, transformType);
+      const targetResult =
+        preset && currentInput === preset.source.trim()
+          ? preset.transforms[transformType]
+          : buildDynamicFallbackTransform(currentInput, transformType);
 
       lastGeneratedResult = targetResult;
-
-      if (streamingInterval) clearInterval(streamingInterval);
+      stopStreaming();
 
       const simulatedMs = Math.floor(115 + Math.random() * 65);
-      if (demoOutputTitle) {
-        demoOutputTitle.textContent = TRANSFORM_LABELS[transformType] || 'Gemini Output';
-      }
-      if (demoLatencyBadge) {
-        demoLatencyBadge.textContent = `Streaming... • gemini-3-flash-preview`;
-      }
+      if (demoOutputTitle) demoOutputTitle.textContent = TRANSFORM_LABELS[transformType] || 'Gemini Output';
+      if (demoLatencyBadge) demoLatencyBadge.textContent = 'Streaming... • gemini-3-flash-preview';
       if (demoOutputActions) demoOutputActions.hidden = true;
 
       demoOutputBody.textContent = '';
@@ -381,11 +333,8 @@ We talked about launching Gemini Notes v0.4.0-beta on macOS. Vincent confirmed z
         charIndex += step;
         if (charIndex >= targetResult.length) {
           demoOutputBody.textContent = targetResult;
-          clearInterval(streamingInterval);
-          streamingInterval = null;
-          if (demoLatencyBadge) {
-            demoLatencyBadge.textContent = `${simulatedMs}ms • gemini-3-flash-preview`;
-          }
+          stopStreaming();
+          if (demoLatencyBadge) demoLatencyBadge.textContent = `${simulatedMs}ms • gemini-3-flash-preview`;
           if (demoOutputActions) demoOutputActions.hidden = false;
         } else {
           demoOutputBody.textContent = targetResult.slice(0, charIndex) + '▍';
@@ -394,99 +343,58 @@ We talked about launching Gemini Notes v0.4.0-beta on macOS. Vincent confirmed z
     });
   });
 
-  if (demoApplyReplaceBtn && demoInputTextarea) {
-    demoApplyReplaceBtn.addEventListener('click', () => {
-      if (!lastGeneratedResult) return;
-      demoInputTextarea.value = lastGeneratedResult;
-      if (demoLatencyBadge) demoLatencyBadge.textContent = '✓ Applied to Note Buffer';
-    });
-  }
+  $('demoApplyReplaceBtn')?.addEventListener('click', () => {
+    if (!lastGeneratedResult || !demoInputTextarea) return;
+    demoInputTextarea.value = lastGeneratedResult;
+    if (demoLatencyBadge) demoLatencyBadge.textContent = '✓ Applied to Note Buffer';
+  });
 
-  if (demoApplyAppendBtn && demoInputTextarea) {
-    demoApplyAppendBtn.addEventListener('click', () => {
-      if (!lastGeneratedResult) return;
-      const existing = demoInputTextarea.value.trim();
-      demoInputTextarea.value = existing ? `${existing}\n\n---\n${lastGeneratedResult}` : lastGeneratedResult;
-      if (demoLatencyBadge) demoLatencyBadge.textContent = '✓ Inserted into Note';
-    });
-  }
-
-  /* --------------------------------------------------------------------------
-   * 5. Accessible FAQ Accordion (#faqAccordion)
-   * -------------------------------------------------------------------------- */
-  const faqItems = document.querySelectorAll('.faq-item');
-  faqItems.forEach((item) => {
-    const questionBtn = item.querySelector('.faq-question');
-    const answerBox = item.querySelector('.faq-answer');
-    if (!questionBtn || !answerBox) return;
-
-    questionBtn.addEventListener('click', () => {
-      const isExpanded = questionBtn.getAttribute('aria-expanded') === 'true';
-      faqItems.forEach((otherItem) => {
-        const otherBtn = otherItem.querySelector('.faq-question');
-        const otherAns = otherItem.querySelector('.faq-answer');
-        if (otherBtn && otherAns) {
-          otherBtn.setAttribute('aria-expanded', 'false');
-          otherAns.style.maxHeight = '0px';
-        }
-      });
-
-      if (!isExpanded) {
-        questionBtn.setAttribute('aria-expanded', 'true');
-        answerBox.style.maxHeight = answerBox.scrollHeight + 24 + 'px';
-      }
-    });
+  $('demoApplyAppendBtn')?.addEventListener('click', () => {
+    if (!lastGeneratedResult || !demoInputTextarea) return;
+    const existing = demoInputTextarea.value.trim();
+    demoInputTextarea.value = existing ? `${existing}\n\n---\n${lastGeneratedResult}` : lastGeneratedResult;
+    if (demoLatencyBadge) demoLatencyBadge.textContent = '✓ Inserted into Note';
   });
 
   /* --------------------------------------------------------------------------
-   * 6. Launch Trailer Modal Player (#trailerModal)
+   * 4. Native <dialog> Launch Trailer Player (#trailerModal)
    * -------------------------------------------------------------------------- */
-  const openTrailerBtn = document.getElementById('openTrailerBtn');
-  const closeTrailerBtn = document.getElementById('closeTrailerBtn');
-  const trailerModal = document.getElementById('trailerModal');
-  const trailerVideo = document.getElementById('trailerVideoPlayer');
-
-  const closeTrailer = () => {
-    if (!trailerModal) return;
-    trailerModal.hidden = true;
-    if (trailerVideo) {
-      trailerVideo.pause();
-      trailerVideo.currentTime = 0;
-    }
-  };
-
-  if (openTrailerBtn && trailerModal) {
-    openTrailerBtn.addEventListener('click', () => {
-      trailerModal.hidden = false;
-      if (trailerVideo) {
-        trailerVideo.play().catch(() => {});
-      }
-    });
-  }
-
-  if (closeTrailerBtn) {
-    closeTrailerBtn.addEventListener('click', closeTrailer);
-  }
+  const trailerModal = $('trailerModal');
+  const trailerVideo = $('trailerVideoPlayer');
 
   if (trailerModal) {
-    trailerModal.addEventListener('click', (event) => {
-      if (event.target === trailerModal) {
-        closeTrailer();
-      }
+    $('openTrailerBtn')?.addEventListener('click', () => {
+      trailerModal.showModal();
+      trailerVideo?.play().catch(() => {});
+    });
+
+    $('closeTrailerBtn')?.addEventListener('click', () => trailerModal.close());
+
+    // Fallback light-dismiss for browsers without native <dialog closedby="any">
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      trailerModal.addEventListener('click', (event) => {
+        if (event.target !== trailerModal) return;
+        const rect = trailerModal.getBoundingClientRect();
+        const isOutside =
+          event.clientX < rect.left ||
+          event.clientX > rect.right ||
+          event.clientY < rect.top ||
+          event.clientY > rect.bottom;
+        if (isOutside) trailerModal.close();
+      });
+    }
+
+    trailerModal.addEventListener('close', () => {
+      if (!trailerVideo) return;
+      trailerVideo.pause();
+      trailerVideo.currentTime = 0;
     });
   }
 
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && trailerModal && !trailerModal.hidden) {
-      closeTrailer();
-    }
-  });
-
   /* --------------------------------------------------------------------------
-   * 7. Checksum Copy & Download Status Helpers
+   * 5. Checksum Copy & Download Status Helpers
    * -------------------------------------------------------------------------- */
-  const copyShaButtons = document.querySelectorAll('[data-copy-text]');
-  copyShaButtons.forEach((btn) => {
+  document.querySelectorAll('[data-copy-text]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const value = btn.getAttribute('data-copy-text');
       if (!value) return;
@@ -498,14 +406,13 @@ We talked about launching Gemini Notes v0.4.0-beta on macOS. Vincent confirmed z
           btn.textContent = orig || 'Copy SHA-256';
         }, 1800);
       } catch {
-        // ignore clipboard permission errors on file://
+        // Ignore clipboard permission errors on file://
       }
     });
   });
 
-  const downloadLinks = document.querySelectorAll('[data-download-kind]');
-  const downloadNotice = document.getElementById('downloadStatusNotice');
-  downloadLinks.forEach((link) => {
+  const downloadNotice = $('downloadStatusNotice');
+  document.querySelectorAll('[data-download-kind]').forEach((link) => {
     link.addEventListener('click', () => {
       if (!downloadNotice) return;
       const kind = link.getAttribute('data-download-kind') || 'macOS installer';

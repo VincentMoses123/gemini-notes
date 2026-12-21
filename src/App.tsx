@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { FilePlus, LayoutTemplate, Sparkles } from 'lucide-react';
-import { AccentTheme, AppSettings, KnowledgeDocument, LogEntry, Note, ThemeMode } from './types';
+import { AppSettings, KnowledgeDocument, LogEntry, Note } from './types';
 import {
   DEFAULT_FOLDERS,
   DEFAULT_SETTINGS,
@@ -325,17 +325,6 @@ export const App: React.FC = () => {
     }
   };
 
-  const handleToggleTheme = () => {
-    const order: ThemeMode[] = ['dark', 'midnight', 'light', 'sepia'];
-    const currentIndex = order.indexOf(settings.theme);
-    const nextTheme = order[(currentIndex + 1) % order.length];
-    handleSaveSettings({ ...settings, theme: nextTheme });
-  };
-
-  const handleSelectAccent = (accent: AccentTheme) => {
-    handleSaveSettings({ ...settings, accentTheme: accent });
-  };
-
   const handleToggleLayoutMode = () => {
     const nextMode =
       (settings.layoutMode || 'three-column') === 'three-column'
@@ -347,7 +336,6 @@ export const App: React.FC = () => {
   const activeNote = notes.find((n) => n.id === activeNoteId) || null;
   const folders = settings.folders || DEFAULT_FOLDERS;
   const errorCount = logs.filter((l) => l.level === 'error').length;
-  const currentAccent = settings.accentTheme || 'sapphire';
   const currentLayout = settings.layoutMode || 'three-column';
 
   return (
@@ -364,8 +352,6 @@ export const App: React.FC = () => {
           hasApiKey={Boolean(settings.apiKey?.trim())}
           errorCount={errorCount}
           knowledgeCount={knowledgeDocs.filter((d) => d.enabled).length}
-          theme={settings.theme}
-          accentTheme={currentAccent}
           layoutMode={currentLayout}
           onSelectNote={setActiveNoteId}
           onCreateNote={handleCreateNote}
@@ -379,8 +365,6 @@ export const App: React.FC = () => {
           onOpenLogs={() => setLogsOpen(true)}
           onOpenKnowledgeBase={() => setKbOpen(true)}
           onOpenCommandPalette={() => setCommandPaletteOpen(true)}
-          onToggleTheme={handleToggleTheme}
-          onSelectAccent={handleSelectAccent}
           onToggleLayoutMode={handleToggleLayoutMode}
           onRestoreNote={handleRestoreNote}
           onDeletePermanently={handleDeletePermanently}
@@ -394,7 +378,6 @@ export const App: React.FC = () => {
           settings={settings}
           chatOpen={chatOpen}
           focusMode={focusMode}
-          accentTheme={currentAccent}
           layoutMode={currentLayout}
           knowledgeDocs={knowledgeDocs}
           onUpdateNote={handleUpdateActiveNote}
@@ -404,7 +387,6 @@ export const App: React.FC = () => {
           onOpenKnowledgeBase={() => setKbOpen(true)}
           onToggleChat={() => setChatOpen((prev) => !prev)}
           onToggleFocusMode={() => setFocusMode((prev) => !prev)}
-          onSelectAccent={handleSelectAccent}
           onToggleLayoutMode={handleToggleLayoutMode}
           onExportPdf={() => handleExportNotePdf()}
         />
@@ -494,7 +476,6 @@ export const App: React.FC = () => {
           onOpenLogs={() => setLogsOpen(true)}
           onOpenSettings={() => setSettingsOpen(true)}
           onToggleFocusMode={() => setFocusMode((prev) => !prev)}
-          onToggleTheme={handleToggleTheme}
           onExportPdf={() => handleExportNotePdf()}
         />
       )}

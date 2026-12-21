@@ -30,7 +30,22 @@ import {
 } from '../types';
 import { runGeminiAction } from '../services/gemini';
 import { APP_CHANGELOG, CURRENT_APP_VERSION } from '../services/changelog';
-import { ACCENT_SWATCHES } from './Sidebar';
+
+export const ACCENT_SWATCHES: {
+  id: AccentTheme;
+  label: string;
+  color: string;
+}[] = [
+  { id: 'sapphire', label: 'Ocean Sapphire', color: '#0a84ff' },
+  { id: 'emerald', label: 'Emerald Studio', color: '#10b981' },
+  { id: 'copper', label: 'Warm Copper', color: '#f59e0b' },
+  { id: 'indigo', label: 'Royal Indigo', color: '#6366f1' },
+  { id: 'slate', label: 'Graphite Slate', color: '#38bdf8' },
+  { id: 'rose', label: 'Rose Quartz', color: '#f43f5e' },
+  { id: 'violet', label: 'Electric Violet', color: '#a855f7' },
+  { id: 'coral', label: 'Sunset Coral', color: '#fb7185' },
+  { id: 'teal', label: 'Arctic Teal', color: '#14b8a6' },
+];
 
 interface SettingsModalProps {
   settings: AppSettings;
@@ -157,34 +172,26 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     };
   }, []);
 
+  const buildDraftSettings = (overrides?: Partial<AppSettings>): AppSettings => ({
+    ...settings,
+    apiKey: apiKey.trim(),
+    model,
+    theme,
+    accentTheme,
+    layoutMode,
+    defaultExportFormat,
+    pdfPageSize,
+    pdfIncludeMetadata,
+    ...overrides,
+  });
+
   const persistAppearance = (overrides: Partial<AppSettings>) => {
-    onSave({
-      ...settings,
-      apiKey: apiKey.trim(),
-      model,
-      theme,
-      accentTheme,
-      layoutMode,
-      defaultExportFormat,
-      pdfPageSize,
-      pdfIncludeMetadata,
-      ...overrides,
-    });
+    onSave(buildDraftSettings(overrides));
   };
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    onSave({
-      ...settings,
-      apiKey: apiKey.trim(),
-      model,
-      theme,
-      accentTheme,
-      layoutMode,
-      defaultExportFormat,
-      pdfPageSize,
-      pdfIncludeMetadata,
-    });
+    onSave(buildDraftSettings());
     onClose();
   };
 
@@ -434,17 +441,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   type="button"
                   className="export-now-btn"
                   onClick={() => {
-                    const updated: AppSettings = {
-                      ...settings,
-                      apiKey: apiKey.trim(),
-                      model,
-                      theme,
-                      accentTheme,
-                      layoutMode,
-                      defaultExportFormat,
-                      pdfPageSize,
-                      pdfIncludeMetadata,
-                    };
+                    const updated = buildDraftSettings();
                     onSave(updated);
                     onExportActiveNotePdf(updated);
                   }}

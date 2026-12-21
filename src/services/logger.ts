@@ -226,10 +226,6 @@ export async function logEvent(params: {
   return entry;
 }
 
-export function getLogs(): LogEntry[] {
-  return [...memoryLogs];
-}
-
 export async function clearAllLogs(): Promise<void> {
   updateMemoryLogs([]);
   await window.electronAPI?.clearLogs?.();
